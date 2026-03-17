@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Diktat-Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap" rel="stylesheet"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Nunito', Arial, sans-serif; background: linear-gradient(135deg, #f0f9ff, #fef9ec); min-height: 100vh; padding: 2rem 1rem; }
+        .container { max-width: 860px; margin: 0 auto; }
+        .app-header { text-align: center; margin-bottom: 2rem; }
+        .app-header .icon { font-size: 2.2rem; }
+        .app-header h1 { font-size: 1.7rem; font-weight: 800; color: #3730a3; margin: 0.2rem 0; }
+        .card { background: white; border-radius: 16px; box-shadow: 0 4px 24px rgba(0,0,0,0.09); padding: 1.8rem 2rem; margin-bottom: 1.2rem; }
+        .card h2 { font-weight: 700; font-size: 1.1rem; color: #374151; margin-bottom: 1.2rem; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+        .full-width { grid-column: 1 / -1; }
+        label { display: block; font-weight: 700; font-size: 0.95rem; color: #374151; margin-bottom: 0.4rem; }
+        label span { font-weight: 400; color: #9ca3af; }
+        input, select { width: 100%; padding: 0.65rem 1rem; border: 2px solid #e5e7eb; border-radius: 10px; font-size: 1rem; font-family: inherit; transition: border-color 0.2s; }
+        input:focus, select:focus { outline: none; border-color: #6366f1; }
+        .tags { margin-top: 0.5rem; }
+        .tag { display: inline-block; background: #ede9fe; color: #6d28d9; border-radius: 6px; padding: 2px 10px; font-size: 0.88rem; font-weight: 700; margin: 2px; }
+        .btn-primary { background: linear-gradient(135deg, #3b82f6, #6366f1); color: white; border: none; border-radius: 10px; padding: 0.75rem 2rem; font-size: 1.05rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(99,102,241,0.35); transition: transform 0.1s; font-family: inherit; }
+        .btn-primary:hover { transform: translateY(-1px); }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .btn-print { background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; border-radius: 10px; padding: 0.65rem 1.6rem; font-size: 0.97rem; font-weight: 700; cursor: pointer; font-family: inherit; }
+        .btn-print:hover { transform: translateY(-1px); }
+        .error { color: #dc2626; background: #fef2f2; border-radius: 8px; padding: 0.75rem 1rem; font-size: 0.9rem; margin-top: 1rem; display: none; }
+        .tipp { background: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 0 8px 8px 0; padding: 0.7rem 1rem; font-size: 0.9rem; color: #78350f; margin-bottom: 1rem; display: none; }
+        .arbeitsblatt { padding: 2rem 2.5rem; }
+        .ab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+        .ab-label { font-size: 0.8rem; color: #9ca3af; margin-bottom: 2px; }
+        .ab-line { border-bottom: 2px solid #6366f1; height: 28px; }
+        .ab-title { text-align: center; font-weight: 800; font-size: 1.6rem; color: #3730a3; margin-bottom: 1.5rem; letter-spacing: 0.05em; }
+        .sec-label { font-weight: 700; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.08em; color: #6b7280; margin-bottom: 0.6rem; }
+        .diktat-text { font-size: 1.35rem; line-height: 2.0; letter-spacing: 0.03em; padding: 0.2rem 0; border-bottom: 1px dotted #d1d5db; }
+        .divider { border: none; border-top: 2.5px solid #e0e7ff; margin: 1.5rem 0; }
+        .footer-ab { text-align: center; margin-top: 1.5rem; font-size: 0.75rem; color: #d1d5db; }
+        .line-group { margin-bottom: 18px; }
+        .line-top { border-top: 1px solid #bbb; margin-bottom: 10px; }
+        .line-mid { border-top: 1px dashed #ddd; margin-bottom: 10px; }
+        .line-bot { border-top: 1.5px solid #888; }
+        .placeholder { padding: 3rem; text-align: center; color: #9ca3af; }
+        .placeholder .big { font-size: 3rem; margin-bottom: 1rem; }
+        .placeholder .ptitle { font-weight: 700; font-size: 1.1rem; margin-bottom: 0.5rem; }
+
+        @media print {
+            @page { margin: 15mm 18mm; size: A4 portrait; }
+            body * { visibility: hidden !important; }
+            #arbeitsblatt, #arbeitsblatt * { visibility: visible !important; }
+            #arbeitsblatt { position: fixed !important; top: 0; left: 0; width: 100%; background: white !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; }
+            .no-print { display: none !important; }
+            .diktat-text { font-size: 18pt !important; line-height: 2.4 !important; }
+            .ab-title { font-size: 22pt !important; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <div class="app-header no-print">
+        <div class="icon">📝</div>
+        <h1>Diktat-Generator</h1>
+    </div>
+
+    <div class="card no-print">
+        <h2>⚙️ Einstellungen</h2>
+        <div class="grid-2">
+            <div class="full-width">
+                <label>📖 Bekannte Buchstaben <span>(durch Komma getrennt)</span></label>
+                <input type="text" id="buchstaben" value="a, e, i, o, u, m, l, s, r, t, n" oninput="updateTags()"/>
+                <div class="tags" id="tags"></div>
+            </div>
+            <div>
+                <label>🎯 Thema</label>
+                <select id="kategorie">
+                    <option>Tiere</option><option>Schule</option><option>Zuhause</option>
+                    <option>Spielen</option><option>Natur</option><option>Essen</option>
+                </select>
+            </div>
+            <div>
+                <label>🎚️ Schwierigkeitsgrad</label>
+                <select id="schwierigkeit">
+                    <option>Anfänger</option><option>Fortgeschritten</option>
+                </select>
+            </div>
+        </div>
+        <div style="text-align:center;margin-top:1.5rem;">
+            <button class="btn-primary" id="genBtn" onclick="generieren()">✨ Diktat generieren</button>
+        </div>
+        <div id="error" class="error"></div>
+    </div>
+
+    <div class="tipp no-print" id="tipp"></div>
+
+    <div class="no-print" id="printBar" style="display:none;text-align:right;margin-bottom:0.8rem;">
+        <button class="btn-print" onclick="window.print()">🖨️ Als PDF drucken</button>
+    </div>
+
+    <div class="card arbeitsblatt" id="arbeitsblatt" style="display:none;">
+        <div class="ab-grid">
+            <div><div class="ab-label">Name</div><div class="ab-line"></div></div>
+            <div><div class="ab-label">Datum</div><div class="ab-line"></div></div>
+        </div>
+        <div class="ab-title" id="ab-title"></div>
+        <div class="sec-label">Lese den Text:</div>
+        <div id="saetze"></div>
+        <hr class="divider"/>
+        <div class="sec-label">Schreibe das Diktat hier:</div>
+        <div id="linien"></div>
+        <div class="footer-ab" id="ab-footer"></div>
+    </div>
+
+    <div class="card placeholder no-print" id="placeholder">
+        <div class="big">✏️</div>
+        <div class="ptitle">Noch kein Diktat generiert</div>
+        <div>Trage die bekannten Buchstaben ein, wähle ein Thema<br/>und klicke auf „Diktat generieren".</div>
+    </div>
+
+</div>
+<script>
+    // ============================================================
+    // WORTDATENBANK
+    // ============================================================
+    const NAMEN = ['Tim','Tina','Lena','Mona','Nils','Emil','Luna','Manu','Susi','Oma','Tom','Lea','Ina','Mia','Lia','Nina','Anna','Sara','Nora','Lara','Leo','Remi','Sami','Tami','Rosi','Eli','Emi','Ines','Iris','Uli','Ali','Lili'];
+    const PRONOMEN = ['Er','Sie','Es'];
+    const VERBEN   = ['malt','rennt','isst','liest','turnt','reist','lernt','rollt','nimmt','niest','rastet','rast','stimmt'];
+    const ADJEKTIVE = ['toll','nett','alt','nass','still','munter'];
+    const ARTIKEL  = {m:'ein', f:'eine', n:'ein'};
+
+    const NOMEN_DB = {
+        Tiere:  [{w:'Maus',g:'f'},{w:'Ente',g:'f'},{w:'Tier',g:'n'},{w:'Meise',g:'f'},{w:'Ameise',g:'f'},{w:'Ratte',g:'f'},{w:'Lamm',g:'n'},{w:'Stier',g:'m'},{w:'Esel',g:'m'},{w:'Elster',g:'f'},{w:'Aal',g:'m'},{w:'Nest',g:'n'},{w:'Stute',g:'f'}],
+        Schule: [{w:'Tinte',g:'f'},{w:'Lineal',g:'n'},{w:'Note',g:'f'},{w:'Liste',g:'f'},{w:'Test',g:'m'},{w:'Stern',g:'m'},{w:'Lesen',g:'n'},{w:'Malen',g:'n'},{w:'Turnen',g:'n'}],
+        Zuhause:[{w:'Tasse',g:'f'},{w:'Matte',g:'f'},{w:'Tonne',g:'f'},{w:'Seil',g:'n'},{w:'Tee',g:'m'},{w:'Essen',g:'n'},{w:'Raum',g:'m'}],
+        Spielen:[{w:'Seil',g:'n'},{w:'Matte',g:'f'},{w:'Stern',g:'m'},{w:'Stein',g:'m'},{w:'Sonne',g:'f'},{w:'Turnen',g:'n'},{w:'Rennen',g:'n'},{w:'Turm',g:'m'}],
+        Natur:  [{w:'Sonne',g:'f'},{w:'Stern',g:'m'},{w:'Rose',g:'f'},{w:'Nuss',g:'f'},{w:'Stein',g:'m'},{w:'Ameise',g:'f'},{w:'Meise',g:'f'},{w:'Meer',g:'n'},{w:'See',g:'m'},{w:'Ast',g:'m'},{w:'Rasen',g:'m'},{w:'Insel',g:'f'},{w:'Tanne',g:'f'},{w:'Mais',g:'m'},{w:'Eis',g:'n'}],
+        Essen:  [{w:'Tomate',g:'f'},{w:'Salat',g:'m'},{w:'Mais',g:'m'},{w:'Eis',g:'n'},{w:'Nuss',g:'f'},{w:'Melone',g:'f'},{w:'Ananas',g:'f'},{w:'Tee',g:'m'},{w:'Linsen',g:'f'},{w:'Rosinen',g:'f'},{w:'Tasse',g:'f'},{w:'Salami',g:'n'}]
+    };
+
+    // ============================================================
+    // HILFSFUNKTIONEN
+    // ============================================================
+    function ok(wort, set) {
+        return wort.toLowerCase().split('').every(c => set.has(c));
+    }
+    function pick(arr) {
+        if (!arr || !arr.length) return null;
+        return arr[Math.floor(Math.random() * arr.length)];
+    }
+    function pickOther(arr, used) {
+        const rest = arr.filter(x => (x.w || x) !== (used && (used.w || used)));
+        return pick(rest.length ? rest : arr);
+    }
+    function artNom(nom, set) {
+        if (!nom) return null;
+        const art = ARTIKEL[nom.g];
+        return ok(art, set) ? art + ' ' + nom.w : nom.w;
+    }
+
+    // ============================================================
+    // SATZ-GENERATOR
+    // ============================================================
+    function generiereSaetze(buchstaben, kategorie, schwierigkeit) {
+        const set = new Set(buchstaben.map(b => b.toLowerCase()));
+
+        const namen    = NAMEN.filter(w => ok(w, set));
+        const pronomen = PRONOMEN.filter(w => ok(w, set));
+        const verben   = VERBEN.filter(w => ok(w, set));
+        const adjektive= ADJEKTIVE.filter(w => ok(w, set));
+        const nomen    = NOMEN_DB[kategorie].filter(n => ok(n.w, set));
+
+        const hatIst = ok('ist', set);
+        const hatMit = ok('mit', set);
+        const hatNun = ok('nun', set);
+        const hatAm  = ok('am', set);
+        const hatIm  = ok('im', set);
+
+        const subjekte = [...namen, ...pronomen];
+        if (!subjekte.length || !verben.length) return { error: true };
+
+        // Template-Bibliothek
+        const templates = [
+            // 1: Lena rennt.
+            () => {
+                const s = pick(subjekte), v = pick(verben);
+                return (s && v) ? `${s} ${v}.` : null;
+            },
+            // 2: Tim ist nett.
+            () => {
+                const s = pick(subjekte), a = pick(adjektive);
+                return (s && a && hatIst) ? `${s} ist ${a}.` : null;
+            },
+            // 3: Emil isst eine Tomate.
+            () => {
+                const s = pick(subjekte), v = pick(verben), n = pick(nomen);
+                if (!s || !v || !n) return null;
+                const an = artNom(n, set);
+                return `${s} ${v} ${an}.`;
+            },
+            // 4: Eine Maus ist nett.
+            () => {
+                const n = pick(nomen), a = pick(adjektive);
+                if (!n || !a || !hatIst) return null;
+                const an = artNom(n, set);
+                const first = an.charAt(0).toUpperCase() + an.slice(1);
+                return `${first} ist ${a}.`;
+            },
+            // 5: Lena turnt mit Mona.
+            () => {
+                const s = pick(namen), v = pick(verben), s2 = pickOther(namen, s);
+                return (s && v && s2 && hatMit) ? `${s} ${v} mit ${s2}.` : null;
+            },
+            // 6: Nun malt Lena eine Rose.
+            () => {
+                const s = pick(namen), v = pick(verben), n = pick(nomen);
+                if (!s || !v || !n || !hatNun) return null;
+                const an = artNom(n, set);
+                return `Nun ${v} ${s} ${an}.`;
+            },
+            // 7: Am See rastet Lena.
+            () => {
+                const ortNomen = nomen.filter(n => ['See','Meer','Rasen','Ast'].includes(n.w));
+                const ort = pick(ortNomen), s = pick(namen), v = pick(verben);
+                return (ort && s && v && hatAm) ? `Am ${ort.w} ${v} ${s}.` : null;
+            },
+            // 8: Im Raum isst Mona eine Nuss.
+            () => {
+                const ortNomen = nomen.filter(n => ['Raum','Nest'].includes(n.w));
+                const ort = pick(ortNomen), s = pick(namen), v = pick(verben), n = pick(nomen);
+                if (!ort || !s || !v || !n || !hatIm) return null;
+                const an = artNom(n, set);
+                return `Im ${ort.w} ${v} ${s} ${an}.`;
+            },
+        ];
+
+        const anzahl   = schwierigkeit === 'Anfänger' ? 3 : 6;
+        const tPool    = schwierigkeit === 'Anfänger' ? templates.slice(0,4) : templates;
+
+        const saetze = [];
+        let versuche = 0;
+        while (saetze.length < anzahl && versuche < 80) {
+            versuche++;
+            const satz = pick(tPool)();
+            if (satz && !saetze.includes(satz)) saetze.push(satz);
+        }
+
+        return saetze.length ? { saetze } : { error: true };
+    }
+
+    // ============================================================
+    // UI FUNKTIONEN
+    // ============================================================
+    function updateTags() {
+        const val = document.getElementById('buchstaben').value;
+        const tags = val.split(/[\s,;]+/).filter(Boolean);
+        document.getElementById('tags').innerHTML = tags.map(t => `<span class="tag">${t.trim()}</span>`).join('');
+    }
+    updateTags();
+
+    function writingLines(count) {
+        return Array.from({length: count}).map(() => `
+    <div class="line-group">
+      <div class="line-top"></div>
+      <div class="line-mid"></div>
+      <div class="line-bot"></div>
+    </div>`).join('');
+    }
+
+    function generieren() {
+        const buchstaben = document.getElementById('buchstaben').value.split(/[\s,;]+/).map(b => b.trim().toLowerCase()).filter(Boolean);
+        const kategorie  = document.getElementById('kategorie').value;
+        const schwierigkeit = document.getElementById('schwierigkeit').value;
+
+        document.getElementById('error').style.display = 'none';
+        document.getElementById('arbeitsblatt').style.display = 'none';
+        document.getElementById('printBar').style.display = 'none';
+        document.getElementById('tipp').style.display = 'none';
+
+        const result = generiereSaetze(buchstaben, kategorie, schwierigkeit);
+
+        if (result.error) {
+            const el = document.getElementById('error');
+            el.textContent = '⚠️ Mit diesen Buchstaben konnten keine vollständigen Sätze gebildet werden. Bitte füge mehr Buchstaben hinzu (z.B. a, e, i, n, m, l, t, s, r).';
+            el.style.display = 'block';
+            return;
+        }
+
+        document.getElementById('ab-title').textContent = `📝 Mein Lese-Diktat – ${kategorie}`;
+        document.getElementById('saetze').innerHTML = result.saetze.map(s => `<div class="diktat-text">${s}</div>`).join('');
+        document.getElementById('linien').innerHTML = writingLines(result.saetze.length * 2 + 2);
+        document.getElementById('ab-footer').textContent = `Diktat-Generator · Thema: ${kategorie} · ${schwierigkeit}`;
+
+        const tipps = [
+            'Lies jeden Satz laut vor, bevor du das Diktat beginnst.',
+            'Lass die Kinder die Sätze erst nachsprechen, dann schreiben.',
+            'Achte auf die Großschreibung am Satzanfang und bei Nomen.',
+            'Gib den Kindern Zeit zum stillen Lesen, bevor das Diktat startet.',
+        ];
+        document.getElementById('tipp').innerHTML = `💡 <strong>Hinweis für die Lehrkraft:</strong> ${pick(tipps)}`;
+        document.getElementById('tipp').style.display = 'block';
+        document.getElementById('arbeitsblatt').style.display = 'block';
+        document.getElementById('printBar').style.display = 'block';
+        document.getElementById('placeholder').style.display = 'none';
+    }
+</script>
+</body>
+</html>
